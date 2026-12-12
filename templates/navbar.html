@@ -1,0 +1,51 @@
+<nav class="navbar mb-4 p-3">
+    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <!-- Bal oldal: Logó és lenyíló menü -->
+        <div class="d-flex align-items-center flex-wrap gap-2">
+            <span class="navbar-brand mb-0 h1">NagySzab_OS_v4</span>
+
+            <div class="dropdown">
+                <button class="btn btn-pipboy-nav dropdown-toggle" type="button" id="mainMenuDropdown"
+                    data-bs-toggle="dropdown" aria-expanded="false">
+                    Menü
+                </button>
+                <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-pipboy" aria-labelledby="mainMenuDropdown">
+                    <li><a class="dropdown-item dropdown-item-pipboy {% if request.endpoint == 'kezdooldal' %}active{% endif %}"
+                            href="{{ url_for('kezdooldal') }}">Főoldal</a></li>
+                    <li><a class="dropdown-item dropdown-item-pipboy {% if request.endpoint == 'kimutatasok' %}active{% endif %}"
+                            href="{{ url_for('kimutatasok') }}">Kimutatások</a></li>
+                    <li><a class="dropdown-item dropdown-item-pipboy {% if request.endpoint == 'lekerdezesek' %}active{% endif %}"
+                            href="{{ url_for('lekerdezesek') }}">Lekérdezések</a></li>
+                    <li><a class="dropdown-item dropdown-item-pipboy {% if request.endpoint == 'importalas_exportalas' %}active{% endif %}"
+                            href="{{ url_for('importalas_exportalas') }}">Adatok / CSV</a></li>
+                    <li><a class="dropdown-item dropdown-item-pipboy {% if request.endpoint == 'bevasarlo_lista' %}active{% endif %}"
+                            href="{{ url_for('bevasarlo_lista') }}">Bevásárlólista</a></li>
+                    <li><a class="dropdown-item dropdown-item-pipboy {% if request.endpoint == 'ai_besorolas' %}active{% endif %}"
+                            href="{{ url_for('ai_besorolas') }}">AI besorolás (kísérleti)</a></li>
+                </ul>
+            </div>
+
+            <div class="d-inline-flex align-items-center month-filter">
+                <form method="GET" action="" class="m-0">
+                    <select name="honap" class="form-select form-select-sm"
+                        style="background-color: #121212; color: #14ff00; border: 1px solid #14ff00; width: auto; display: inline-block; box-shadow: none; cursor: pointer;"
+                        onchange="this.form.submit()">
+                        <option value="">Összes időszak</option>
+                        {% for h in elerheto_honapok %}
+                        <option value="{{ h }}" {% if kivalasztott_honap==h %}selected{% endif %}>{{ h }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+        </div>
+
+        <!-- Jobb oldal: User infók és összeg -->
+        <div class="text-end">
+            <span class="text-amber fw-bold h5 me-3">Vagyon: {{ osszesen | ezres }} Ft</span>
+            <span style="color: #0a9900; font-size: 0.9em;">[{{ session['aktualis_felhasznalo'] }}]</span>
+            <button class="btn-pipboy-nav ms-2" data-bs-toggle="modal" data-bs-target="#profilModal">Profil</button>
+            <a href="/logout" class="btn-sm-pipboy text-decoration-none ms-2"
+                style="border-color: #ffb000; color: #ffb000;">Kilépés</a>
+        </div>
+    </div>
+</nav>

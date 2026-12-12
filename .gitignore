@@ -1,0 +1,44 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+passenger_wsgi.py
+instance/
+
+# Python and local tooling
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.pytest_cache/
+.vscode/
+.idea/
+.DS_Store
+
+# Financial records, photos and backups
+*.db*
+*.sqlite*
+*.sql
+*.bak
+*.log
+*.csv
+*.pdf
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.webp
+uploads/
+exports/
+backups/
+
+# Uppercase extensions from banking apps and cameras
+*.CSV
+*.PDF
+*.JPG
+*.JPEG
+*.PNG
+*.HEIC
+*.WEBP

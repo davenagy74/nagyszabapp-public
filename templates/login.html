@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bejelentkezés - NagySzab_Industries_OS_v3</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #0a0a0a;
+            color: #14ff00;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            min-height: 100vh; font-weight: bold;
+            overflow: hidden;
+        }
+        body::after {
+            content: '';
+            position: fixed; inset: 0;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.07) 2px, rgba(0,0,0,0.07) 4px);
+            pointer-events: none; z-index: 999;
+        }
+
+        .login-wrapper {
+            display: flex; flex-direction: column; align-items: center;
+            gap: 16px; width: 100%; max-width: 400px; padding: 20px;
+        }
+
+        /* Card */
+        .card {
+            background-color: #111; border: 2px solid #14ff00; border-radius: 8px;
+            box-shadow: 0 0 20px rgba(20,255,0,0.15); width: 100%; padding: 26px 28px;
+        }
+        .card h3 { color: #14ff00; text-shadow: 0 0 10px #14ff00; letter-spacing: 3px; font-size: 1.05rem; margin-bottom: 18px; }
+        .os-tag { font-size: 0.7rem; color: #0a9900; letter-spacing: 4px; text-align: center; margin-bottom: 4px; }
+        .form-control {
+            background-color: #0a0a0a !important; color: #14ff00 !important;
+            border: 1px solid #14ff00 !important; font-family: 'Courier New', monospace;
+            font-weight: bold; text-align: center;
+        }
+        .form-control:focus { box-shadow: 0 0 10px #14ff0066 !important; outline: none; }
+        label { color: #14ff00; font-weight: bold; font-size: 0.8rem; letter-spacing: 1px; }
+        .btn-pipboy {
+            background-color: #0a0a0a; color: #14ff00; border: 2px solid #14ff00;
+            border-radius: 4px; font-family: 'Courier New', monospace; font-weight: bold;
+            width: 100%; padding: 12px; font-size: 1rem; letter-spacing: 3px;
+            transition: all 0.2s; cursor: pointer;
+        }
+        .btn-pipboy:hover { background-color: #14ff00; color: #000; box-shadow: 0 0 20px #14ff00; }
+        .error-msg { color: #ff3333; text-shadow: 0 0 6px #ff3333; text-align: center; margin-bottom: 14px; font-size: 0.82rem; }
+
+        /* Vault Boy container */
+        .vaultboy-area {
+            width: 160px; height: 200px; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; user-select: none; position: relative;
+        }
+        .vaultboy-svg {
+            filter: drop-shadow(0 0 10px #14ff00) drop-shadow(0 0 24px #14ff0055);
+            animation: float 3s ease-in-out infinite; transform-origin: bottom center;
+            overflow: visible;
+        }
+        @keyframes float {
+            0%   { transform: translateY(0px); }
+            50%  { transform: translateY(-8px); }
+            100% { transform: translateY(0px); }
+        }
+        .vaultboy-svg.wink { animation: winkBounce 0.7s ease-in-out 2 !important; }
+        @keyframes winkBounce {
+            0%   { transform: scale(1); filter: drop-shadow(0 0 10px #14ff00); }
+            25%  { transform: scale(1.1) rotate(5deg); filter: drop-shadow(0 0 40px #14ff00); }
+            50%  { transform: scale(1.05) rotate(-3deg); }
+            100% { transform: scale(1); filter: drop-shadow(0 0 10px #14ff00); }
+        }
+
+        /* Speech bubble */
+        .speech-bubble {
+            position: absolute; top: -10px; right: -120px;
+            background: #0a0a0a; border: 2px solid #14ff00; padding: 6px 12px;
+            font-size: 0.72rem; color: #14ff00; border-radius: 10px;
+            white-space: nowrap; display: none; z-index: 10; box-shadow: 0 0 12px #14ff0077;
+        }
+        .speech-bubble::before { content: '◄'; position: absolute; left: -14px; top: 50%; transform: translateY(-50%); color: #14ff00; }
+        .speech-bubble.show { display: block; animation: bubblePop 2.5s ease forwards; }
+        @keyframes bubblePop { 0% { opacity:0; transform:scale(0.8); } 15% { opacity:1; transform:scale(1.05); } 20%{transform:scale(1);} 80%{opacity:1;} 100%{opacity:0;} }
+
+        /* Setup mode */
+        .setup-info { color: #14ff00; text-align: center; font-size: 0.8rem; line-height: 1.6; margin-bottom: 14px; border: 1px dashed #14ff00; padding: 10px; border-radius: 6px; }
+        .setup-warn { color: #ff3333; text-align: center; font-size: 0.78rem; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="login-wrapper">
+        <!-- Login Card - FELÜL -->
+        <div class="card">
+            <p class="os-tag">// NAGYSZAB_INDUSTRIES_OS_v3 //</p>
+
+            {% if first_setup %}
+            <h3 class="text-center">ÚJ RENDSZER TELEPÍTÉS</h3>
+            <div class="setup-info">
+                🤖 Üdvözöllek a NagySzab OS v3-ban!<br>
+                Kérlek adj meg egy felhasználónevet és jelszót!<br>
+                Ezek lesznek a belépési adataid.
+            </div>
+            <div class="setup-warn">⚠ Tényleg jegyezd meg, mert én nem fogom!</div>
+            {% else %}
+            <h3 class="text-center">AZONOSÍTÁS</h3>
+            {% endif %}
+
+            {% if hiba %}
+            <div class="error-msg">⚠ {{ hiba }}</div>
+            {% endif %}
+
+            <form method="POST" id="loginForm">
+                <div class="mb-3">
+                    <label>FELHASZNÁLÓ AZONOSÍTÓ:</label>
+                    <input type="text" name="felhasznalo" class="form-control mt-1" required autocomplete="off" autofocus>
+                </div>
+                <div class="mb-4">
+                    <label>{% if first_setup %}VÁLASSZ BIZTONSÁGI KÓDOT:{% else %}BIZTONSÁGI KÓD:{% endif %}</label>
+                    <input type="password" name="jelszo" class="form-control mt-1" required>
+                </div>
+                <button type="submit" class="btn-pipboy" id="loginBtn">
+                    {% if first_setup %}▶ REGISZTRÁCIÓ{% else %}▶ HITELESÍTÉS{% endif %}
+                </button>
+            </form>
+        </div>
+
+        <!-- R2D2 Robot -->
+        <div class="r2d2-area" onclick="triggerWink('Beep Boop! 🤖')">
+            <div class="speech-bubble" id="speechBubble">Beep!</div>
+            <svg class="r2d2-svg" id="r2Svg" viewBox="0 0 160 220" width="160" height="200" xmlns="http://www.w3.org/2000/svg">
+                <!-- LEGS / TREADS -->
+                <rect x="30" y="160" width="24" height="40" rx="4" fill="#0d1a0d" stroke="#14ff00" stroke-width="2.5"/>
+                <rect x="106" y="160" width="24" height="40" rx="4" fill="#0d1a0d" stroke="#14ff00" stroke-width="2.5"/>
+                <!-- Treads details -->
+                <line x1="34" y1="170" x2="50" y2="170" stroke="#14ff00" stroke-width="2"/>
+                <line x1="34" y1="185" x2="50" y2="185" stroke="#14ff00" stroke-width="2"/>
+                <line x1="110" y1="170" x2="126" y2="170" stroke="#14ff00" stroke-width="2"/>
+                <line x1="110" y1="185" x2="126" y2="185" stroke="#14ff00" stroke-width="2"/>
+
+                <!-- LEG STRUTS -->
+                <path d="M 42 160 L 50 100 L 40 100 Z" fill="#0a0a0a" stroke="#14ff00" stroke-width="2"/>
+                <path d="M 118 160 L 110 100 L 120 100 Z" fill="#0a0a0a" stroke="#14ff00" stroke-width="2"/>
+
+                <!-- MAIN CYLINDER BODY -->
+                <rect x="44" y="90" width="72" height="75" rx="10" fill="#0d1a0d" stroke="#14ff00" stroke-width="2.5"/>
+                <!-- Center Vent -->
+                <rect x="56" y="105" width="48" height="35" rx="5" fill="#0a0a0a" stroke="#14ff00" stroke-width="1.5"/>
+                <!-- Vent Grilles -->
+                <line x1="60" y1="112" x2="100" y2="112" stroke="#14ff00" stroke-width="1.5" stroke-dasharray="4 2"/>
+                <line x1="60" y1="122" x2="100" y2="122" stroke="#14ff00" stroke-width="1.5" stroke-dasharray="4 2"/>
+                <line x1="60" y1="132" x2="100" y2="132" stroke="#14ff00" stroke-width="1.5" stroke-dasharray="4 2"/>
+                <!-- Body Panels -->
+                <rect x="50" y="145" width="20" height="12" rx="2" fill="none" stroke="#14ff00" stroke-width="1.5"/>
+                <rect x="90" y="145" width="20" height="12" rx="2" fill="none" stroke="#14ff00" stroke-width="1.5"/>
+
+                <!-- DOME / HEAD - ROTATABLE -->
+                <g id="r2Dome">
+                    <!-- Base ring -->
+                    <path d="M 44 90 Q 80 100 116 90 Z" fill="#0a0a0a" stroke="#14ff00" stroke-width="2"/>
+                    <!-- Dome shape -->
+                    <path d="M 44 90 A 36 36 0 0 1 116 90 Z" fill="#0d1a0d" stroke="#14ff00" stroke-width="2.5"/>
+                    <!-- Horizontal Dome lines -->
+                    <path d="M 46 80 Q 80 84 114 80" fill="none" stroke="#14ff00" stroke-width="1.5"/>
+                    <path d="M 52 65 Q 80 67 108 65" fill="none" stroke="#14ff00" stroke-width="1.5"/>
+
+                    <!-- Radar Eye Assembly (Main Eye) -->
+                    <g id="radarEye">
+                        <!-- Outer casing -->
+                        <rect x="70" y="60" width="20" height="16" rx="3" fill="#0a0a0a" stroke="#14ff00" stroke-width="1.5"/>
+                        <!-- The Eye / Lens -->
+                        <circle cx="80" cy="68" r="5" fill="#14ff00" id="mainLens"/>
+                        <circle cx="78" cy="66" r="1.5" fill="#fff" opacity="0.6"/>
+                    </g>
+
+                    <!-- Little red/blue logic light -->
+                    <circle cx="60" cy="72" r="3" fill="#ff3333" id="logicLight"/>
+                    <!-- Holographic projector lens -->
+                    <circle cx="95" cy="72" r="4" fill="#0a0a0a" stroke="#14ff00" stroke-width="1"/>
+                    <circle cx="95" cy="72" r="1.5" fill="#00ffff" id="holoLight"/>
+                </g>
+            </svg>
+        </div>
+    </div>
+
+    <script>
+        const r2Svg = document.getElementById('r2Svg');
+        const bubble = document.getElementById('speechBubble');
+        const dome = document.getElementById('r2Dome');
+        const mainLens = document.getElementById('mainLens');
+        const logicLight = document.getElementById('logicLight');
+        const holoLight= document.getElementById('holoLight');
+
+        let soundEffects = ["Beep Boop!", "Bweeeeop!", "Trrr-dt-dt!", "Woo-loo-loo!"];
+        let isAnimating = false;
+
+        function triggerWink(msg) {
+            if (isAnimating) return;
+            isAnimating = true;
+
+            const randomMsg = soundEffects[Math.floor(Math.random() * soundEffects.length)];
+            bubble.textContent = msg || randomMsg;
+            bubble.classList.remove('show');
+            void bubble.offsetWidth;
+            bubble.classList.add('show');
+
+            // Quick dome rotation sequence
+            dome.style.transformOrigin = "80px 100px";
+            dome.style.transition = "transform 0.2s ease-in-out";
+            dome.style.transform = "rotate(-15deg)";
+            mainLens.setAttribute("fill", "#00ffff"); // Flash bright blue
+
+            setTimeout(() => {
+                dome.style.transform = "rotate(15deg)";
+                mainLens.setAttribute("fill", "#14ff00");
+            }, 200);
+
+            setTimeout(() => {
+                dome.style.transform = "rotate(0deg)";
+                mainLens.setAttribute("fill", "#14ff00");
+                isAnimating = false;
+            }, 400);
+        }
+
+        // Submit -> beep then submit
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('loginBtn');
+            btn.textContent = '▷ HITELESÍTÉS...';
+            triggerWink('Wo00oooop! 🚀');
+            setTimeout(() => { this.submit(); }, 1100);
+        });
+
+        // Blinking logic lights
+        function blinkLights() {
+            const isRed = Math.random() > 0.5;
+            logicLight.setAttribute('fill', isRed ? '#ff3333' : '#00ffff');
+            holoLight.setAttribute('opacity', Math.random() > 0.5 ? '1' : '0.4');
+            setTimeout(blinkLights, 200 + Math.random() * 800);
+        }
+        setTimeout(blinkLights, 500);
+
+        // Head follows mouse slightly
+        document.addEventListener('mousemove', (e) => {
+            if (isAnimating) return;
+            const rect = r2Svg.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height * 0.35;
+            const dx = Math.max(-5, Math.min(5, (e.clientX - cx) / 80));
+            // Just slightly pan the radar eye group
+            const radar = document.getElementById('radarEye');
+            if (radar) radar.setAttribute("transform", `translate(${dx}, 0)`);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="row mt-4">
+    <!-- EXPORTÁLÁS BLOKK -->
+    <div class="col-md-6">
+        <div class="card p-3 h-100" style="border-color: #00ffff;">
+            <div class="card-header border-0 mb-2" style="color: #00ffff;">> ADATOK LETÖLTÉSE (EXPORT CSV)</div>
+            <div class="card-body d-flex flex-column align-items-center justify-content-center text-center">
+                <p style="color: #0a9900;">
+                    Készíts biztonsági mentést az adataidról, vagy importáld be őket Excelbe.
+                    A letöltött fájl az éppen aktuális <strong style="color: #14ff00;">"{{ kivalasztott_honap if kivalasztott_honap else 'Összes időszak' }}"</strong> hónapszűrés alapján készül el!
+                </p>
+                <i class="bi bi-cloud-download" style="font-size: 4rem; color: #00ffff;"></i>
+                <a href="/export{% if kivalasztott_honap %}?honap={{ kivalasztott_honap }}{% endif %}"
+                    class="btn-pipboy mt-4 text-decoration-none d-inline-block text-center"
+                    style="border-color: #00ffff; color: #00ffff; font-weight: bold; width: 60%;">
+                    > ADATOK LETÖLTÉSE
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- IMPORTÁLÁS BLOKK -->
+    <div class="col-md-6">
+        <div class="card p-3 h-100" style="border-color: #ff3333;">
+            <div class="card-header border-0 mb-2" style="color: #ff3333;">> BANKKIVONAT FELTÖLTÉSE (CSV, PDF)</div>
+            <div class="card-body">
+                <p style="color: #0a9900; text-align: center;">
+                    Támogatott formátumok: OTP (PDF / CSV) és Revolut CSV. A rendszer megpróbálja automatikusan felismerni, és szétválogatni a kiadás-bevétel típusokat!
+                </p>
+
+                <form action="/import" method="POST" enctype="multipart/form-data" class="mt-4">
+                    <div class="mb-4">
+                        <label class="form-label" style="color: #14ff00;">Kihez tartozik a kivonat?</label>
+                        <select name="import_user" class="form-select" required style="border-color: #ff3333;">
+                            <option value="ferj">ferj</option>
+                            <option value="feleseg">feleseg</option>
+                            <option value="vallalkozas">vallalkozas</option>
+                        </select>
+                        <small style="color: #0a9900;">A rendszer a megfelelő OTP/Revolut számlára rendezi a tételeket.</small>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label" style="color: #14ff00;">Bankkivonat fájl (PDF vagy CSV):</label>
+                        <input class="form-control" type="file" name="csv_file" accept=".csv, .pdf" required style="border-color: #ff3333;">
+                    </div>
+
+                    <button type="submit" class="btn-pipboy text-decoration-none d-block w-100 text-center" style="border-color: #ff3333; color: #ff3333; font-weight: bold;">
+                        > FELTÖLTÉS ÉS FELDOLGOZÁS MŰVELET
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-12">
+        <a href="{{ url_for('ai_besorolas') }}{% if kivalasztott_honap %}?honap={{ kivalasztott_honap }}{% endif %}"
+            class="btn-pipboy text-decoration-none d-inline-block" style="border-color: #00ffff; color: #00ffff;">
+            > Importált tételek besorolása (kísérleti AI)
+        </a>
+    </div>
+</div>
+
+<div class="floating-btn-container">
+    <button class="btn btn-pipboy floating-btn" data-bs-toggle="modal" data-bs-target="#ujTetelModal">+</button>
+</div>
+
+{% endblock %}

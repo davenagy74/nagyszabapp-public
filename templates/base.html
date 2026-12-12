@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="hu">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NagySzab Pénzügyek</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Külső CSS betöltése -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=3.0">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css" />
+
+    {% block head %}{% endblock %}
+</head>
+
+<body>
+
+    <!-- Navigáció (külön fájlból betöltve) -->
+    {% include 'navbar.html' %}
+
+    <div class="container">
+        <!-- Üzenetek (Flash messages) megjelenítése lebegő ablakként (Toast) -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div aria-live="polite" aria-atomic="true" class="position-relative">
+            <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 9999;">
+                {% for category, message in messages %}
+                <div class="toast align-items-center text-bg-dark border-{{ 'success' if category != 'error' else 'danger' }}"
+                     role="alert" aria-live="assertive" aria-atomic="true" data-bs-delay="10000"
+                     style="background-color: #121212 !important; border-width: 2px;">
+                  <div class="d-flex">
+                    <div class="toast-body" {% if category != 'error' %}style="color: #14ff00; font-weight: bold;"{% else %}style="color: #ff3333; font-weight: bold;"{% endif %}>
+                      > RENDSZERÜZENET: {{ message }}
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Bezárás"></button>
+                  </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        {% endwith %}
+
+            <!-- Fő tartalom (az index.html tartalma ide kerül) -->
+            {% block content %}{% endblock %}
+        </div>
+
+        <!-- Modális ablakok (külön fájlból betöltve) -->
+        {% include 'modals.html' %}
+
+        <!-- Közös scriptek -->
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        <script>
+            // Toast automatikus indítása
+            document.addEventListener('DOMContentLoaded', function () {
+                var toastElList = [].slice.call(document.querySelectorAll('.toast'));
+                var toastList = toastElList.map(function (toastEl) {
+                    return new bootstrap.Toast(toastEl, { delay: 10000 });
+                });
+                toastList.forEach(toast => toast.show());
+            });
+
+            function duplaTorlesCheck(url) {
+                if (confirm("Biztos törölni akarod a kategóriát?")) {
+                    if (confirm("TUTI BIZTOS?")) {
+                        window.location.href = url;
+                    }
+                }
+            }
+
+            const kategoriaSelect = document.getElementById('kategoriaSelect');
+            const tipusSelect = document.getElementById('tipusSelect');
+
+            function ellenorizKategoriat() {
+                if (!tipusSelect || !kategoriaSelect) return;
+                const kiadasOption = tipusSelect.querySelector('option[value="Kiadás"]');
+                if (kategoriaSelect.value === 'Fizetés') {
+                    tipusSelect.value = 'Bevétel';
+                    if (kiadasOption) kiadasOption.disabled = true;
+                } else {
+                    if (kiadasOption) kiadasOption.disabled = false;
+                    tipusSelect.value = 'Kiadás';
+                }
+            }
+
+            if (kategoriaSelect) {
+                kategoriaSelect.addEventListener('change', ellenorizKategoriat);
+            }
+
+            const ujTetelModalEl = document.getElementById('ujTetelModal');
+            if (ujTetelModalEl) {
+                ujTetelModalEl.addEventListener('show.bs.modal', function () {
+                    ellenorizKategoriat();
+                    szurjKasszat();
+                });
+            }
+
+            // Kasszák betöltése API-ból
+            let osszes_kassza = [];
+            fetch('/api/kasszak')
+                .then(r => r.json())
+                .then(data => { osszes_kassza = data; })
+                .catch(() => { });
+
+            function szurjKasszat() {
+                const felhasznaloEl = document.getElementById('manualis_felhasznalo');
+                const kasszaEl = document.getElementById('manualis_kassza');
+                const rogzitetteEl = document.getElementById('manualis_rogzitette');
+                if (!felhasznaloEl || !kasszaEl) return;
+
+                const kivalasztott = felhasznaloEl.value;
+                if (rogzitetteEl) rogzitetteEl.value = kivalasztott;
+
+                kasszaEl.innerHTML = '';
+                const szurt = osszes_kassza.filter(k => k.tulajdonos === kivalasztott);
+                szurt.forEach(k => {
+                    const opt = document.createElement('option');
+                    opt.value = k.nev;
+                    opt.textContent = k.nev + (k.tipus === 'Készpénz' ? ' 💵' : '');
+                    kasszaEl.appendChild(opt);
+                });
+            }
+        </script>
+
+        <!-- Oldalspecifikus scriptek -->
+        {% block scripts %}{% endblock %}
+
+        <!-- Driver.js (Tutorialhoz) -->
+        <script src="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.js.iife.js"></script>
+
+        <!-- Lebegő Kérdőjel gomb a bal alsó sarokban a Tutorialhoz -->
+        <div style="position: fixed; bottom: 30px; left: 30px; z-index: 1050;">
+            <button class="btn btn-pipboy" onclick="startTutorial()" style="font-size: 24px; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background-color: #000; border-color: #00ffff; color: #00ffff; padding-bottom: 4px;">
+                ?
+            </button>
+        </div>
+
+        <script>
+            function startTutorial() {
+                const driver = window.driver.js.driver;
+                const driverObj = driver({
+                  showProgress: true,
+                  animate: true,
+                  nextBtnText: 'Tovább ➔',
+                  prevBtnText: '⬅ Vissza',
+                  doneBtnText: 'Kész ✓',
+                  steps: [
+                    {
+                      element: '#mainMenuDropdown',
+                      popover: {
+                        title: 'Főmenü',
+                        description: 'Innen éred el a legfontosabb funkciókat: Kimutatások, Lekérdezések, Fájl Importálás és a Bevásárlólistát.',
+                        side: "bottom",
+                        align: 'start'
+                      }
+                    },
+                    {
+                      element: '.month-filter',
+                      popover: {
+                        title: 'Időszak Szűrő',
+                        description: 'Itt szűrheted az összes adatot és diagramot egy adott hónapra, vagy láthatod az egész évet egyben.',
+                        side: "bottom",
+                        align: 'center'
+                      }
+                    },
+                    {
+                      element: '.floating-btn-container',
+                      popover: {
+                        title: 'Új Tranzakció',
+                        description: 'Ezzel a lebegő gombbal tudsz gyorsan, manuálisan új kiadást vagy bevételt rögzíteni. Főoldalon is hasznos!',
+                        side: "left",
+                        align: 'end'
+                      }
+                    }
+                  ]
+                });
+                driverObj.drive();
+            }
+        </script>
+</body>
+
+</html>

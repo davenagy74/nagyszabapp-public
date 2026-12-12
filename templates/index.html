@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<style>
+    .card-ferj { border-color: #14ff00 !important; }
+    .text-ferj { color: #14ff00 !important; }
+    .card-feleseg { border-color: #ff1493 !important; }
+    .text-feleseg { color: #ff1493 !important; }
+    .card-vallalkozas { border-color: #ffb000 !important; }
+    .text-vallalkozas { color: #ffb000 !important; }
+    .text-negative { color: #ff3333 !important; }
+</style>
+
+<div class="alert border-success mb-3" style="background:#0a0a0a; color:#14ff00; border-color:#14ff00 !important;">
+    <strong>NagyszabApp</strong> · Az AI-besorolás és a képfelismerés kísérleti funkció.
+</div>
+
+<div class="row mb-4 mt-2 align-items-stretch">
+    <!-- Ciklus a felhasználókon -->
+    {% for uname in ['ferj', 'feleseg', 'vallalkozas'] %}
+    {% if uname in tulajdonosi_vagyon %}
+    <div class="col-md-4 mb-3">
+        <div class="card p-3 h-100 card-{{ uname }}" style="display: flex; flex-direction: column;">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge bg-dark text-{{ uname }}">Felhasználó Profil</span>
+            </div>
+            <h4 class="text-{{ uname }}" style="text-transform: uppercase;">{{ uname }}</h4>
+            <h3 class="{% if tulajdonosi_vagyon.get(uname, 0) < 0 %}text-negative{% else %}text-{{ uname }}{% endif %}">
+                {{ tulajdonosi_vagyon.get(uname, 0) | ezres }} Ft
+            </h3>
+
+            <hr style="border-color: #0a5500;">
+            <div class="text-start flex-grow-1">
+               <h6 style="color: #00ffff; font-size: 0.85rem;">SAJÁT SZÁMLÁK ÉS ZSEBEK:</h6>
+               {% set user_has_acc = false %}
+               {% for k_adat in kassza_adatok.values() %}
+                 {% if k_adat.tulajdonos == uname %}
+                   {% set user_has_acc = true %}
+                   <div class="d-flex justify-content-between mb-1" style="font-size: 0.9rem;">
+                       <span class="text-{{ uname }}">{{ k_adat.nev }}</span>
+                       <span class="{% if k_adat.egyenleg < 0 %}text-negative{% else %}text-{{ uname }}{% endif %}">
+                           {{ k_adat.egyenleg | ezres }} Ft
+                       </span>
+                   </div>
+                 {% endif %}
+               {% endfor %}
+               {% if not user_has_acc %}
+                 <div class="text-muted" style="font-size: 0.8rem;">Még nincs számla/zseb.
+                   <button type="button" class="btn btn-link btn-sm p-0 ms-1" style="color: #0a9900; font-size: 0.8rem;"
+                       data-bs-toggle="modal" data-bs-target="#ujKasszaModal">+ Hozzáadás</button>
+                 </div>
+               {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+</div>
+
+<!-- Utolsó mozgások listája -->
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <div class="card h-100">
+            <div class="card-header">> UTOLSÓ 5 PÉNZÜGYI MOZGÁS</div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    {% for t in utolso_mozgasok %}
+                    <li class="border-bottom border-success pb-2 mb-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="{{ 'text-income' if t.tipus == 'Bevétel' else 'text-expense' }}">
+                                    [{{ '+' if t.tipus == 'Bevétel' else '-' }}] {{ t.kategoria }} ({{ t.kassza }})
+                                </span>
+                                <br><small>{{ t.datum.strftime('%Y-%m-%d %H:%M') }} | {{ t.megjegyzes }}</small>
+                                {% set r_color = felhasznalok_db|selectattr('felhasznalonev', 'equalto', t.rogzitette)|map(attribute='szin')|first|default('#0a9900', true) %}
+                                <br><small style="color: #0a9900;">Rögzítette: <span {{ 'style="color: ' ~ r_color ~ ';"' | safe }}>{{ t.rogzitette }}</span></small>
+                            </div>
+                            <div class="text-end">
+                                <span class="d-block {{ 'text-income' if t.tipus == 'Bevétel' else 'text-expense' }}" style="font-size: 1.2rem;">
+                                    {{ '+' if t.tipus == 'Bevétel' else '-' }}{{ t.osszeg | ezres }} Ft
+                                </span>
+                                <a href="/torles/{{ t.id }}" class="btn-pipboy-danger mt-1 d-inline-block">Törlés</a>
+                            </div>
+                        </div>
+                    </li>
+                    {% else %}
+                    <li>Nincs még rögzített tranzakció. Válaszd a jobb alsó plusz gombot!</li>
+                    {% endfor %}
+                </ul>
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('lekerdezesek') }}" class="btn-sm-pipboy text-decoration-none">Összes tranzakció megtekintése...</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lebegő "+ gomb" a jobb alsó sarokban -->
+<div class="floating-btn-container">
+    <button class="btn btn-pipboy floating-btn" data-bs-toggle="modal" data-bs-target="#ujTetelModal">+</button>
+</div>
+
+{% endblock %}

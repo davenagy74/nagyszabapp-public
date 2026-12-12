@@ -1,0 +1,213 @@
+<div class="modal fade" id="ujTetelModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">> ÚJ TRANZAKCIÓ</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+            </div>
+            <form action="/uj_tranzakcio" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Felhasználó:</label>
+                        <select id="manualis_felhasznalo" class="form-select" onchange="szurjKasszat()">
+                            <option value="ferj">ferj</option>
+                            <option value="feleseg">feleseg</option>
+                            <option value="vallalkozas">vallalkozas</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Kód (Kassza):</label>
+                        <select name="kassza" id="manualis_kassza" class="form-select" required>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Kategória:</label>
+                        <select name="kategoria" id="kategoriaSelect" class="form-select" required>
+                            {% for k in kategoria_lista %}
+                            <option value="{{ k }}">{{ k }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Típus:</label>
+                        <select name="tipus" id="tipusSelect" class="form-select" required>
+                            <option value="Kiadás" selected>Kiadás [-]</option>
+                            <option value="Bevétel">Bevétel [+]</option>
+                            <option value="Készpénzfelvétel">💸 Készpénzfelvétel (OTP → Készpénz)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Összeg (Ft):</label>
+                        <input type="number" name="osszeg" class="form-control" required min="0">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Megjegyzés (opcionális):</label>
+                        <input type="text" name="megjegyzes" class="form-control" autocomplete="off">
+                    </div>
+                    <!-- Rejett mező: ki rögzítette -->
+                    <input type="hidden" name="rogzitette" id="manualis_rogzitette" value="ferj">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Mégsem</button>
+                    <button type="submit" class="btn btn-pipboy">Mentés</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="ujKategoriaModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">> KATEGÓRIA LÉTREHOZÁSA</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+            </div>
+            <form action="/uj_kategoria" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Új kategória neve:</label>
+                        <input type="text" name="kategoria_nev" class="form-control" required autocomplete="off">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Szín:</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for szin in NEON_KAT_COLORS %}
+                            <label class="d-inline-block" style="cursor:pointer;">
+                                <input type="radio" name="kategoria_szin" value="{{ szin }}" {% if loop.first
+                                    %}checked{% endif %}>
+                                <span class="d-inline-block rounded"
+                                    style="width: 24px; height: 24px; background-color: {{ szin }}; border: 2px solid #333;"></span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Mégsem</button>
+                    <button type="submit" class="btn btn-pipboy">Hozzáadás</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="profilModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">> FELHASZNÁLÓI PROFIL MÓDOSÍTÁSA</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+            </div>
+            <form action="/profil_modositas" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Új felhasználónév (opcionális):</label>
+                        <input type="text" name="uj_nev" class="form-control"
+                            placeholder="{{ session['aktualis_felhasznalo'] }}" autocomplete="off">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Régi biztonsági kód (Csak teljes név/jelszó cseréhez):</label>
+                        <input type="password" name="regi_jelszo" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Új biztonsági kód (csak ha módosítani akarod):</label>
+                        <input type="password" name="uj_jelszo" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Új kód megerősítése:</label>
+                        <input type="password" name="uj_jelszo_ujra" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Mégsem</button>
+                    <button type="submit" class="btn btn-pipboy">Változtatások mentése</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="ujKasszaModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">> ÚJ SZÁMLA / TÁRCA</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+            </div>
+            <form action="/uj_kassza" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Tulajdonos:</label>
+                        <select name="kassza_tulajdonos" class="form-select" required>
+                            <option value="ferj">ferj</option>
+                            <option value="feleseg">feleseg</option>
+                            <option value="vallalkozas">vallalkozas</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Típus:</label>
+                        <select name="kassza_tipus" class="form-select" required>
+                            <option value="Bankszámla">Bankszámla</option>
+                            <option value="Készpénz">Készpénz</option>
+                            <option value="Revolut">Revolut</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Név (pl. OTP - vallalkozas, Készpénz - feleseg):</label>
+                        <input type="text" name="kassza_nev" class="form-control" required
+                            placeholder="OTP - vallalkozas" autocomplete="off">
+                        <small class="text-muted">Egyedi név, pl. OTP - vallalkozas, Revolut - feleseg</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Mégsem</button>
+                    <button type="submit" class="btn btn-pipboy">Hozzáadás</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="importModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">> BANKKIVONAT IMPORTÁLÁSA</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+            </div>
+            <form action="/import" method="POST" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <p style="font-size: 0.9rem; color: #0a9900;">
+                        Támogatott formátumok: OTP (PDF és CSV) és Revolut CSV.
+                        A rendszer automatikusan szétválogatja a kiadásokat és bevételeket.
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label">Kihez tartozik a kivonat?</label>
+                        <select name="import_user" class="form-select" required>
+                            <option value="ferj">ferj</option>
+                            <option value="feleseg">feleseg</option>
+                            <option value="vallalkozas">vallalkozas</option>
+                        </select>
+                        <small style="color: #0a9900;">A rendszer a megfelelő OTP/Revolut számlához rendeli a
+                            tételeket.</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Fájl kiválasztása (.csv, .pdf):</label>
+                        <input class="form-control" type="file" name="csv_file" accept=".csv,.pdf" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Mégsem</button>
+                    <button type="submit" class="btn btn-pipboy">Feltöltés és Importálás</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

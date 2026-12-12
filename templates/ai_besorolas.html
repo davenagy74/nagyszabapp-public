@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card p-3" style="border-color: #00ffff;">
+            <div class="card-header border-0 mb-2" style="color: #00ffff;">> AI KATEGÓRIA-BESOROLÁS (KÍSÉRLETI)</div>
+            <div class="card-body">
+                <p style="color: #0a9900;">
+                    Az „Importált” tételek közül a már jóváhagyottak (okosszótár) automatikusan felismerhetők – ezekhez nem kell AI.
+                    Az AI gomb használatakor a megjegyzés és a kategóriák külső szolgáltatóhoz (Hugging Face) kerülhetnek. Csak mintaadatokat használj.
+                </p>
+                {% if not ai_available %}
+                <div class="alert alert-warning" style="background:#222; color:#ffb000; border:1px solid #ffb000;">
+                    Az AI nincs beállítva. Lásd: <strong>README.md</strong> – HUGGINGFACE_API_TOKEN környezeti változó.
+                </div>
+                {% endif %}
+
+                {% if importaltak %}
+                <div class="table-responsive mt-3">
+                    <table class="table table-dark table-borderless">
+                        <thead>
+                            <tr style="color:#14ff00;">
+                                <th>Dátum</th>
+                                <th>Megjegyzés</th>
+                                <th>Összeg</th>
+                                <th>Javaslat</th>
+                                <th>Művelet</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in importaltak %}
+                            {% set t = item.t %}
+                            {% set szotar_kat = item.szotar_kat %}
+                            <tr data-t-id="{{ t.id }}">
+                                <td>{{ t.datum.strftime('%Y-%m-%d') }}</td>
+                                <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis;">{{ t.megjegyzes[:80] }}{% if t.megjegyzes|length > 80 %}...{% endif %}</td>
+                                <td>{{ t.osszeg | ezres }} Ft</td>
+                                <td>
+                                    <span class="ai-javaslat-{{ t.id }}" style="color:#0a9900;">–</span>
+                                    <button type="button" class="btn btn-sm btn-pipboy ms-1 ai-futtat" data-id="{{ t.id }}" {% if not ai_available %}disabled{% endif %}>AI</button>
+                                </td>
+                                <td>
+                                    <select class="form-select form-select-sm kat-select" style="width:auto; display:inline-block;" data-id="{{ t.id }}">
+                                        {% for k in kategoriak_db %}
+                                        <option value="{{ k.nev }}">{{ k.nev }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="button" class="btn btn-sm btn-pipboy ms-1 alkalmaz-btn" data-id="{{ t.id }}">Alkalmaz</button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p style="color:#0a9900;">Nincs „Importált” kategóriájú tétel.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script type="application/json" id="kat-lista-json">{{ (kategoria_lista or []) | tojson }}</script>
+<script>
+const KAT_LISTA = JSON.parse(document.getElementById('kat-lista-json').textContent || '[]');
+document.querySelectorAll('.ai-futtat').forEach(btn => {
+    btn.addEventListener('click', async function() {
+        const id = this.dataset.id;
+        const row = document.querySelector(`tr[data-t-id="${id}"]`);
+        const idNum = parseInt(id, 10);
+        const katLista = KAT_LISTA;
+        btn.disabled = true;
+        btn.textContent = '...';
+        try {
+            const r = await fetch('/api/ai_suggest', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tranzakcio_id: idNum, kategoria_lista: katLista })
+            });
+            const d = await r.json();
+            const span = document.querySelector(`.ai-javaslat-${id}`);
+            if (d.javaslat) {
+                span.textContent = d.javaslat + (d.uj_kategoria ? ' (új)' : '');
+                span.style.color = d.uj_kategoria ? '#ffb000' : '#14ff00';
+                const sel = document.querySelector(`.kat-select[data-id="${id}"]`);
+                const opt = Array.from(sel.options).find(o => o.value === d.javaslat);
+                if (opt) sel.value = d.javaslat;
+                else { const o = document.createElement('option'); o.value = d.javaslat; o.textContent = d.javaslat + ' (új)'; sel.appendChild(o); sel.value = d.javaslat; }
+            } else span.textContent = '–';
+        } catch (e) { document.querySelector(`.ai-javaslat-${id}`).textContent = 'Hiba'; }
+        btn.disabled = false;
+        btn.textContent = 'AI';
+    });
+});
+
+document.querySelectorAll('.alkalmaz-btn').forEach(btn => {
+    btn.addEventListener('click', async function() {
+        const id = this.dataset.id;
+        const sel = document.querySelector(`.kat-select[data-id="${id}"]`);
+        const kat = sel.value;
+        if (!kat) return;
+        const fd = new FormData();
+        fd.append('tranzakcio_id', id);
+        fd.append('kategoria', kat);
+        fd.append('uj_kategoria_letrehoz', sel.options[sel.selectedIndex].text.includes('(új)') ? '1' : '0');
+        try {
+            const r = await fetch('/api/apply_ai_category', { method: 'POST', body: fd });
+            const d = await r.json();
+            if (d.ok) {
+                // Újratöltjük az oldalt, ezzel a többi hasonló (szótárból frissített) elem is el fog tűnni!
+                window.location.reload();
+            }
+        } catch (e) {}
+    });
+});
+</script>
+{% endblock %}
